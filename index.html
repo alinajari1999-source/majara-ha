@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ماجرای عرشیا و ملکه 👑💕</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    body { margin: 0; padding: 0; background: #0e0912; }
+    #root { min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ══════════════════════════════════════════════
+//   ⚙️  اینجا رو پر کن  ⚙️
+//   مرحله ۱: برو supabase.com → پروژه بساز
+//   مرحله ۲: Project Settings → API
+//   مرحله ۳: دو مقدار زیر رو کپی کن
+// ══════════════════════════════════════════════
+const SUPABASE_URL = "https://owojcijuhlqiuxmcqftz.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93b2pjaWp1aGxxaXV4bWNxZnR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3NTMzMDAsImV4cCI6MjA5ODMyOTMwMH0.0-0Yaf0bkQFhrwxSqSGKnc5dGJbjWsMtNLC8QmiKNuU";
+// ══════════════════════════════════════════════
+
+const POLL = 5000;
+
+// ─── Database via Supabase REST API ───
+const db = {
+  async get(key, shared = false) {
+    try {
+      const k = (shared ? "s_" : "p_") + key;
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/app_data?key=eq.${encodeURIComponent(k)}&select=value`,
+        { headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY } }
+      );
+      if (!res.ok) return null;
+      const rows = await res.json();
+      return rows.length > 0 ? JSON.parse(rows[0].value) : null;
+    } catch { return null; }
+  },
+  async set(key, val, shared = false) {
+    try {
+      const k = (shared ? "s_" : "p_") + key;
+      await fetch(`${SUPABASE_URL}/rest/v1/app_data`, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates",
+        },
+        body: JSON.stringify({ key: k, value: JSON.stringify(val) }),
+      });
+    } catch {}
+  }
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+const fmt = (ts) => {
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} - ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+
+const C = {
+  bg: "#0e0912", s1: "#180d22", s2: "#221333", card: "#2c1838",
+  border: "#5a2d70", rose: "#e0436e", roseD: "#a83050",
+  gold: "#f0b840", purple: "#8855cc", text: "#fdf0f8",
+  sub: "#c090b8", dim: "#7a5888", green: "#4ecb8d", white: "#fff",
+};
+
+const G = `
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-thumb{background:#5a2d70;border-radius:4px}
+  input,textarea,button{font-family:'Vazirmatn',Tahoma,sans-serif}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+`;
+
+const inp = (extra = {}) => ({
+  padding: "10px 14px", background: C.s1,
+  border: `1px solid ${C.border}60`, borderRadius: 12,
+  color: C.text, fontSize: 14, direction: "rtl",
+  width: "100%", outline: "none", ...extra,
+});
+
+function Divider({ children }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 10px" }}>
+      <div style={{ flex: 1, height: 1, background: `${C.border}40` }} />
+      <span style={{ color: C.dim, fontSize: 11, whiteSpace: "nowrap" }}>{children}</span>
+      <div style={{ flex: 1, height: 1, background: `${C.border}40` }} />
+    </div>
+  );
+}
+
+function Btn({ onClick, children, color, ghost, style: s = {} }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button onClick={onClick}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        padding: "10px 16px", borderRadius: 12, fontSize: 14, fontWeight: 600,
+        cursor: "pointer", transition: "all .2s",
+        background: ghost ? "transparent" : (hov ? C.roseD : (color || C.rose)),
+        border: `1px solid ${ghost ? C.border : (color || C.rose)}`,
+        color: ghost ? C.dim : C.white, opacity: hov && ghost ? 0.8 : 1,
+        fontFamily: "'Vazirmatn',Tahoma,sans-serif", ...s,
+      }}>{children}</button>
+  );
+}
+
+function Modal({ children, onClose }) {
+  return (
+    <div onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(0,0,0,.88)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      padding: 20, zIndex: 999, direction: "rtl",
+      fontFamily: "'Vazirmatn',Tahoma,sans-serif",
+    }}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: C.card, border: `1px solid ${C.border}`,
+        borderRadius: 22, padding: 28, width: "100%", maxWidth: 340,
+        textAlign: "center", animation: "fadeUp .3s ease",
+      }}>{children}</div>
+    </div>
+  );
+}
+
+/* ─────────── MEDIA HELPERS ─────────── */
+function compressImageFile(file, cb) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX = 800, ratio = Math.min(MAX / img.width, MAX / img.height, 1);
+      canvas.width = img.width * ratio; canvas.height = img.height * ratio;
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL("image/jpeg", 0.78));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function blobToBase64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+}
+
+// Small toolbar: image picker + voice recorder, used inside chat / boxes / secrets
+function MediaTools({ onImage, onAudio, color }) {
+  const fileRef = useRef();
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const recRef = useRef(null);
+  const chunksRef = useRef([]);
+  const timerRef = useRef(null);
+
+  function pickImage() { fileRef.current?.click(); }
+  function handleFile(e) {
+    const f = e.target.files[0]; if (!f) return;
+    compressImageFile(f, dataUrl => onImage(dataUrl));
+    e.target.value = "";
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+      mr.ondataavailable = e => chunksRef.current.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const b64 = await blobToBase64(blob);
+        onAudio(b64);
+      };
+      mr.start();
+      recRef.current = mr;
+      setRecording(true); setSeconds(0);
+      timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
+    } catch {
+      alert("اجازه دسترسی به میکروفون داده نشد 🎤");
+    }
+  }
+  function stopRecording() {
+    recRef.current?.stop();
+    clearInterval(timerRef.current);
+    setRecording(false);
+  }
+
+  if (recording) {
+    return (
+      <button onClick={stopRecording} style={{
+        display: "flex", alignItems: "center", gap: 6, padding: "8px 12px",
+        background: `${C.rose}25`, border: `1px solid ${C.rose}`, borderRadius: 12,
+        color: C.rose, cursor: "pointer", fontSize: 12, fontFamily: "'Vazirmatn',Tahoma,sans-serif",
+      }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: C.rose, animation: "blink 1s infinite" }} />
+        {String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")} ■
+      </button>
+    );
+  }
+
+  return (
+    <div style={{ display: "flex", gap: 6 }}>
+      <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: "none" }} />
+      <button onClick={pickImage} title="عکس" style={{
+        width: 40, height: 40, borderRadius: 10, background: C.s1,
+        border: `1px solid ${C.border}50`, color: color || C.sub, cursor: "pointer", fontSize: 17,
+      }}>🖼️</button>
+      <button onClick={startRecording} title="ویس" style={{
+        width: 40, height: 40, borderRadius: 10, background: C.s1,
+        border: `1px solid ${C.border}50`, color: color || C.sub, cursor: "pointer", fontSize: 17,
+      }}>🎤</button>
+    </div>
+  );
+}
+
+function AudioBubble({ src, accent }) {
+  return (
+    <audio controls src={src} style={{ height: 34, maxWidth: 230, accentColor: accent || C.rose }} />
+  );
+}
+
+/* ─────────── SETUP SCREEN ─────────── */
+function SetupScreen() {
+  return (
+    <div style={{
+      minHeight: "100vh", background: `radial-gradient(ellipse at 50% 0%, #2a0f38 0%, ${C.bg} 65%)`,
+      display: "flex", flexDirection: "column", alignItems: "center",
+      justifyContent: "center", padding: 28,
+      fontFamily: "'Vazirmatn',Tahoma,sans-serif", direction: "rtl",
+    }}>
+      <style>{G}</style>
+      <div style={{ fontSize: 64, marginBottom: 16, animation: "float 3s ease-in-out infinite" }}>⚙️</div>
+      <h2 style={{ color: C.text, fontSize: 20, marginBottom: 10 }}>تنظیم Supabase لازمه</h2>
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20, maxWidth: 360, width: "100%", textAlign: "right" }}>
+        <p style={{ color: C.gold, fontSize: 13, marginBottom: 12, fontWeight: 600 }}>مراحل ساده:</p>
+        {[
+          "برو supabase.com و ثبت‌نام رایگان کن",
+          "یه پروژه جدید بساز (New Project)",
+          "SQL Editor رو باز کن و کد SQL پایین رو اجرا کن",
+          "بعد از Project Settings → API مقادیر URL و anon key رو کپی کن",
+          "اون دو مقدار رو توی این فایل بذار",
+        ].map((s, i) => (
+          <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 10 }}>
+            <span style={{ background: C.rose, color: C.white, borderRadius: "50%", width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }}>{i+1}</span>
+            <p style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>{s}</p>
+          </div>
+        ))}
+        <div style={{ background: C.s1, border: `1px solid ${C.border}40`, borderRadius: 10, padding: 12, marginTop: 14, direction: "ltr" }}>
+          <p style={{ color: C.dim, fontSize: 10, marginBottom: 6, direction: "rtl" }}>کد SQL:</p>
+          <pre style={{ color: C.green, fontSize: 11, overflowX: "auto", margin: 0, lineHeight: 1.6 }}>{`CREATE TABLE app_data (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+ALTER TABLE app_data
+  ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "open"
+  ON app_data FOR ALL
+  USING (true)
+  WITH CHECK (true);`}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────── SELECT SCREEN (انتخاب اسم → سپس رمز) ─────────── */
+const PEOPLE = [
+  { id:"عرشیا", name:"عرشیا", emoji:"🤴", color:"#4a7fcb" },
+  { id:"ملکه",  name:"ملکه",  emoji:"👑", color: C.rose  },
+];
+
+function SelectScreen({ onSelect }) {
+  return (
+    <>
+      <p style={{ color: C.sub, fontSize: 13, marginBottom: 18, textAlign: "center" }}>کی هستی؟</p>
+      <div style={{ display: "flex", gap: 16, width: "100%", maxWidth: 300 }}>
+        {PEOPLE.map(u => <UserCard key={u.id} {...u} onClick={() => onSelect(u.id)} />)}
+      </div>
+      <p style={{ color: C.dim, fontSize: 11, marginTop: 20, textAlign: "center" }}>
+        🔒 بعد از انتخاب، یه رمز برای خودت می‌ذاری
+      </p>
+    </>
+  );
+}
+
+function UserCard({ name, emoji, color, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        flex: 1, background: hov ? `${color}20` : C.card,
+        border: `2px solid ${hov ? color : C.border}`,
+        borderRadius: 22, padding: "28px 16px", textAlign: "center", cursor: "pointer",
+        transition: "all .25s", transform: hov ? "scale(1.07) translateY(-4px)" : "scale(1)",
+        boxShadow: hov ? `0 14px 32px ${color}30` : "none",
+      }}>
+      <div style={{ fontSize: 44, marginBottom: 12 }}>{emoji}</div>
+      <div style={{ color: hov ? color : C.text, fontWeight: 600, fontSize: 18 }}>{name}</div>
+    </div>
+  );
+}
+
+/* ─────────── LOGIN SCREEN (مرحله ۱: انتخاب اسم، مرحله ۲: رمز) ─────────── */
+function LoginScreen({ onSubmit, error, busy, knownAccounts }) {
+  const [step, setStep] = useState("select"); // select | password
+  const [chosen, setChosen] = useState(null);
+  const [pwd, setPwd] = useState("");
+
+  function pick(name) { setChosen(name); setStep("password"); }
+  function submit() {
+    if (!pwd.trim()) return;
+    onSubmit(chosen, pwd.trim());
+  }
+  function back() { setStep("select"); setChosen(null); setPwd(""); }
+
+  const isNew = chosen && !knownAccounts.includes(chosen);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: `radial-gradient(ellipse at 50% 0%, #2a0f38 0%, ${C.bg} 65%)`,
+      display: "flex", flexDirection: "column", alignItems: "center",
+      justifyContent: "center", padding: 28,
+      fontFamily: "'Vazirmatn',Tahoma,sans-serif", direction: "rtl",
+      position: "relative", overflow: "hidden",
+    }}>
+      <style>{G}</style>
+      {["✨","👑","💫","💕","🌹","✨"].map((e,i)=>(
+        <span key={i} style={{
+          position:"absolute", fontSize: [18,24,16,20,22,15][i], opacity:.16,
+          top:[`10%`,`16%`,`84%`,`78%`,`30%`,`62%`][i], left:[`10%`,`84%`,`6%`,`84%`,`88%`,`4%`][i],
+          animation:`float ${[3,3.5,2.8,4,3.2,3.7][i]}s ease-in-out infinite`,
+          animationDelay:`${[0,.5,1,.3,.8,.2][i]}s`,
+        }}>{e}</span>
+      ))}
+
+      <div style={{ textAlign: "center", marginBottom: 40, position: "relative", zIndex: 1 }}>
+        <div style={{ fontSize: 70, animation: "float 3s ease-in-out infinite" }}>👑💕</div>
+        <h1 style={{
+          fontSize: 26, fontWeight: 700, margin: "16px 0 8px",
+          background: `linear-gradient(135deg,${C.rose},${C.gold})`,
+          WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+        }}>ماجرای عرشیا و ملکه</h1>
+        <p style={{ color: C.dim, fontSize: 14 }}>یه قصه‌ی خاص، فقط برای ما دوتا 🌹</p>
+      </div>
+
+      <div style={{ width: "100%", maxWidth: 320, position: "relative", zIndex: 1 }}>
+        {step === "select" && <SelectScreen onSelect={pick} />}
+
+        {step === "password" && (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 22, padding: 26, animation: "fadeUp .3s ease" }}>
+            <div style={{ fontSize: 44, marginBottom: 10, textAlign: "center" }}>
+              {chosen === "عرشیا" ? "🤴" : "👑"}
+            </div>
+            <h3 style={{ color: C.text, marginBottom: 6, fontSize: 18, textAlign: "center" }}>سلام {chosen}!</h3>
+            <p style={{ color: C.dim, fontSize: 12, marginBottom: 20, textAlign: "center" }}>
+              {isNew ? "یه رمز برای خودت بساز 🔑" : "رمزت رو وارد کن 🔒"}
+            </p>
+            <input
+              autoFocus type="password" value={pwd}
+              onChange={e => setPwd(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && submit()}
+              placeholder="••••••••"
+              style={inp({ textAlign: "center", letterSpacing: 6, fontSize: 18, marginBottom: 8 })}
+            />
+            {error && <p style={{ color: C.rose, fontSize: 13, marginBottom: 8, textAlign: "center" }}>{error}</p>}
+            <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+              <Btn onClick={back} ghost style={{ flex: 1 }}>برگشت</Btn>
+              <Btn onClick={submit} color={chosen === "عرشیا" ? "#4a7fcb" : C.rose} style={{ flex: 1 }}>
+                {busy ? "..." : (isNew ? "ثبت رمز 🚀" : "ورود 🚀")}
+              </Btn>
+            </div>
+            {isNew && (
+              <p style={{ color: C.dim, fontSize: 11, marginTop: 14, textAlign: "center", lineHeight: 1.7 }}>
+                این رمز برای همیشه ذخیره میشه، دفعه‌های بعد همینو وارد کن
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────── CHAT TAB ─────────── */
+function ChatTab({ chats, identity, me, otherName, onSend }) {
+  const [input, setInput] = useState("");
+  const bottomRef = useRef();
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [chats]);
+
+  function sendText() {
+    const t = input.trim();
+    if (!t) return;
+    onSend({ type: "text", content: t }); setInput("");
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 120px)" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "12px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+        {chats.length === 0 && (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, color: C.dim, marginTop: 60 }}>
+            <div style={{ fontSize: 52 }}>💬</div>
+            <p style={{ fontSize: 14 }}>اولین پیام رو بفرست!</p>
+          </div>
+        )}
+        {chats.map(m => (
+          <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: m.sender === identity ? "flex-end" : "flex-start", animation: "fadeUp .3s ease" }}>
+            <div style={{
+              maxWidth: "75%", padding: m.type === "text" ? "10px 14px" : 6,
+              background: m.sender === identity ? `linear-gradient(135deg,${C.rose},${C.roseD})` : C.card,
+              borderRadius: m.sender === identity ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+              fontSize: 14, lineHeight: 1.65, color: C.text,
+              border: m.sender === identity ? "none" : `1px solid ${C.border}40`,
+              boxShadow: m.sender === identity ? `0 4px 14px ${C.rose}35` : "none",
+            }}>
+              {m.type === "text" && m.content}
+              {m.type === "image" && <img src={m.content} alt="img" style={{ maxWidth: 220, borderRadius: 12, display: "block" }} />}
+              {m.type === "audio" && <AudioBubble src={m.content} />}
+            </div>
+            <div style={{ fontSize: 10, color: C.dim, marginTop: 3, direction: "ltr" }}>{fmt(m.ts)}</div>
+          </div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
+      <div style={{ padding: "10px 14px", background: C.s1, borderTop: `1px solid ${C.border}25`, display: "flex", gap: 8, alignItems: "flex-end" }}>
+        <MediaTools
+          onImage={d => onSend({ type: "image", content: d })}
+          onAudio={d => onSend({ type: "audio", content: d })}
+        />
+        <textarea value={input} onChange={e => setInput(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }}
+          placeholder={`پیام به ${otherName}...`} rows={1}
+          style={{ ...inp(), flex: 1, resize: "none", minHeight: 44, maxHeight: 120 }}
+        />
+        <button onClick={sendText} style={{
+          width: 44, height: 44, background: `linear-gradient(135deg,${C.rose},${C.roseD})`,
+          border: "none", borderRadius: 12, cursor: "pointer", fontSize: 18,
+          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          boxShadow: `0 4px 14px ${C.rose}45`,
+        }}>➤</button>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────── SECRET BOX TAB ─────────── */
+function BoxTab({ boxes, identity, me, otherName, onCreate, onOpen }) {
+  const [creating, setCreating] = useState(false);
+  const [text, setText] = useState("");
+  const [password, setPassword] = useState("");
+  const [media, setMedia] = useState(null); // {type:'image'|'audio', content}
+  const [openId, setOpenId] = useState(null);
+  const [unlockPwd, setUnlockPwd] = useState("");
+  const [unlockErr, setUnlockErr] = useState("");
+  const [toast, setToast] = useState("");
+
+  const mine = boxes.filter(b => b.sender === identity);
+  const theirs = boxes.filter(b => b.sender !== identity);
+
+  function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 3000); }
+
+  async function handleCreate() {
+    const type = media ? media.type : "text";
+    const content = media ? media.content : text.trim();
+    if (!content) { showToast("متن، عکس یا ویس اضافه کن! 📝"); return; }
+    if (!password.trim()) { showToast("رمز رو تعیین کن! 🔑"); return; }
+    await onCreate({ type, content, password: password.trim() });
+    setCreating(false); setText(""); setPassword(""); setMedia(null);
+    showToast("صندوق ارسال شد! 📤");
+  }
+
+  async function handleOpen() {
+    if (!unlockPwd) return;
+    const ok = await onOpen(openId, unlockPwd);
+    if (ok) { setOpenId(null); setUnlockPwd(""); setUnlockErr(""); }
+    else { setUnlockErr("رمز اشتباهه! 💔"); setUnlockPwd(""); }
+  }
+
+  function renderContent(box) {
+    if (box.type === "image") return <img src={box.content} alt="secret" style={{ width: "100%", borderRadius: 10 }} />;
+    if (box.type === "audio") return <AudioBubble src={box.content} />;
+    return <p style={{ fontSize: 14, lineHeight: 1.7, color: C.text }}>{box.content}</p>;
+  }
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+      {toast && <div style={{ padding: "10px 14px", background: `${C.purple}30`, border: `1px solid ${C.purple}60`, borderRadius: 12, color: C.sub, fontSize: 13, textAlign: "center", marginBottom: 12, animation: "fadeUp .3s ease" }}>{toast}</div>}
+
+      <button onClick={() => setCreating(true)} style={{
+        width: "100%", padding: 14,
+        background: `linear-gradient(135deg,${C.purple}20,${C.rose}15)`,
+        border: `1px dashed ${C.border}`, borderRadius: 14, color: C.sub,
+        cursor: "pointer", fontSize: 14, marginBottom: 20,
+        fontFamily: "'Vazirmatn',Tahoma,sans-serif",
+      }}>✉️ صندوق مخفی جدید برای {otherName}</button>
+
+      {theirs.length > 0 && <>
+        <Divider>📬 صندوق‌های {otherName} برات</Divider>
+        {theirs.map(box => {
+          const opened = box.opens?.[identity];
+          return (
+            <div key={box.id} style={{ background: C.card, border: `1px solid ${opened ? C.green+"50" : C.border+"40"}`, borderRadius: 14, padding: 16, marginBottom: 10, animation: "fadeUp .3s ease" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <span style={{ fontSize: 11, color: C.dim }}>{fmt(box.ts)}</span>
+                <span style={{ fontSize: 12, color: opened ? C.green : C.gold }}>{opened ? "✓ باز شده" : "🔒 قفل"}</span>
+              </div>
+              {opened
+                ? renderContent(box)
+                : <button onClick={() => { setOpenId(box.id); setUnlockPwd(""); setUnlockErr(""); }} style={{
+                    width: "100%", padding: 10, background: `${C.gold}20`,
+                    border: `1px solid ${C.gold}40`, borderRadius: 10,
+                    color: C.gold, cursor: "pointer", fontSize: 13,
+                    fontFamily: "'Vazirmatn',Tahoma,sans-serif",
+                  }}>🔓 رمز را وارد کن</button>
+              }
+            </div>
+          );
+        })}
+      </>}
+
+      {mine.length > 0 && <>
+        <Divider>📤 صندوق‌های ارسال‌شده</Divider>
+        {mine.map(box => {
+          const seen = box.opens?.[otherName];
+          return (
+            <div key={box.id} style={{ background: C.s2, border: `1px solid ${C.border}30`, borderRadius: 14, padding: 16, marginBottom: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <span style={{ fontSize: 11, color: C.dim }}>{fmt(box.ts)}</span>
+                <span style={{ fontSize: 12, color: seen ? C.green : C.dim }}>{seen ? "✓ دیده شد" : "⏳ هنوز نخونده"}</span>
+              </div>
+              {box.type === "image"
+                ? <img src={box.content} alt="sent" style={{ width: "100%", borderRadius: 10, opacity: .8 }} />
+                : box.type === "audio"
+                ? <AudioBubble src={box.content} />
+                : <p style={{ fontSize: 14, color: C.sub, lineHeight: 1.7 }}>{box.content}</p>
+              }
+              <div style={{ marginTop: 8, padding: "5px 10px", background: `${C.border}25`, borderRadius: 8, display: "inline-block" }}>
+                <span style={{ fontSize: 12, color: C.dim }}>🔑 رمز: </span>
+                <span style={{ fontSize: 12, color: C.sub }}>{box.password}</span>
+              </div>
+            </div>
+          );
+        })}
+      </>}
+
+      {boxes.length === 0 && !creating && (
+        <div style={{ textAlign: "center", padding: 50, color: C.dim }}>
+          <div style={{ fontSize: 52, marginBottom: 14 }}>📦</div>
+          <p style={{ fontSize: 14 }}>هنوز هیچ صندوقی نیست!</p>
+        </div>
+      )}
+
+      {creating && (
+        <Modal onClose={() => { setCreating(false); setMedia(null); }}>
+          <h3 style={{ color: C.text, marginBottom: 16, fontSize: 16 }}>📦 صندوق مخفی جدید</h3>
+          {!media
+            ? <>
+              <textarea value={text} onChange={e => setText(e.target.value)}
+                placeholder="متن پیامت رو بنویس..." rows={4}
+                style={{ ...inp(), resize: "none", marginBottom: 10 }}
+              />
+              <p style={{ color: C.dim, fontSize: 12, textAlign: "center", margin: "6px 0 10px" }}>یا عکس/ویس اضافه کن</p>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+                <MediaTools
+                  onImage={d => setMedia({ type: "image", content: d })}
+                  onAudio={d => setMedia({ type: "audio", content: d })}
+                  color={C.purple}
+                />
+              </div>
+            </>
+            : <div style={{ marginBottom: 14, position: "relative" }}>
+              {media.type === "image"
+                ? <img src={media.content} alt="preview" style={{ width: "100%", borderRadius: 10 }} />
+                : <div style={{ display: "flex", justifyContent: "center" }}><AudioBubble src={media.content} /></div>
+              }
+              <button onClick={() => setMedia(null)} style={{
+                position: "absolute", top: 8, left: 8, background: "#000000b0",
+                border: "none", borderRadius: "50%", width: 28, height: 28,
+                cursor: "pointer", color: "#fff", fontSize: 14,
+              }}>✕</button>
+            </div>
+          }
+          <input value={password} onChange={e => setPassword(e.target.value)}
+            placeholder="🔑 رمز صندوق رو تعیین کن..." style={{ ...inp(), marginBottom: 16 }}
+          />
+          <div style={{ display: "flex", gap: 10 }}>
+            <Btn onClick={() => { setCreating(false); setMedia(null); }} ghost style={{ flex: 1 }}>انصراف</Btn>
+            <Btn onClick={handleCreate} style={{ flex: 1 }}>ارسال 📤</Btn>
+          </div>
+        </Modal>
+      )}
+
+      {openId && (
+        <Modal onClose={() => { setOpenId(null); setUnlockErr(""); }}>
+          <div style={{ fontSize: 44, marginBottom: 12 }}>🔐</div>
+          <h3 style={{ color: C.text, marginBottom: 6 }}>رمز صندوق</h3>
+          <p style={{ color: C.dim, fontSize: 12, marginBottom: 16 }}>رمزی که {otherName} برات گذاشته رو وارد کن</p>
+          <input autoFocus value={unlockPwd} onChange={e => setUnlockPwd(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && handleOpen()}
+            placeholder="رمز..." style={{ ...inp({ textAlign: "center" }), marginBottom: 8 }}
+          />
+          {unlockErr && <p style={{ color: C.rose, fontSize: 13, marginBottom: 8 }}>{unlockErr}</p>}
+          <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+            <Btn onClick={() => { setOpenId(null); setUnlockErr(""); }} ghost style={{ flex: 1 }}>انصراف</Btn>
+            <Btn onClick={handleOpen} style={{ flex: 1 }}>باز کن 🔓</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ─────────── DAILY SECRETS TAB ─────────── */
+function SecretsTab({ secrets, identity, me, otherName, members, reveal, onWrite, onReveal }) {
+  const [text, setText] = useState("");
+  const [media, setMedia] = useState(null);
+  const [note, setNote] = useState("");
+  const t = today();
+  const wroteToday = secrets.find(s => s.sender === identity && s.date === t);
+  const bothRevealed = members.length === 2 && members.every(n => reveal[n]);
+  const myReveal = reveal[identity];
+
+  async function handleWrite() {
+    const type = media ? media.type : "text";
+    const content = media ? media.content : text.trim();
+    if (!content) return;
+    const ok = await onWrite({ type, content });
+    if (ok) { setText(""); setMedia(null); setNote("پیام مخفیت ثبت شد 💌"); }
+    else setNote("امروز قبلاً نوشتی! 😊");
+    setTimeout(() => setNote(""), 3000);
+  }
+
+  function renderContent(s) {
+    if (s.type === "image") return <img src={s.content} alt="secret" style={{ maxWidth: "100%", borderRadius: 10 }} />;
+    if (s.type === "audio") return <AudioBubble src={s.content} />;
+    return <p style={{ fontSize: 14, color: C.text, lineHeight: 1.75 }}>{s.content}</p>;
+  }
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+      {note && <div style={{ padding: "10px 14px", background: `${C.purple}25`, border: `1px solid ${C.purple}50`, borderRadius: 12, color: C.sub, fontSize: 13, textAlign: "center", marginBottom: 12, animation: "fadeUp .3s ease" }}>{note}</div>}
+
+      {!wroteToday
+        ? <div style={{ background: C.card, border: `1px solid ${C.border}40`, borderRadius: 16, padding: 16, marginBottom: 16 }}>
+          <p style={{ color: C.sub, fontSize: 13, marginBottom: 10 }}>💌 پیام مخفی امروزت رو بنویس:</p>
+          {!media
+            ? <>
+              <textarea value={text} onChange={e => setText(e.target.value)}
+                placeholder="چی میخوای بگی؟..." rows={4}
+                style={{ ...inp(), resize: "none", marginBottom: 10 }}
+              />
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
+                <MediaTools
+                  onImage={d => setMedia({ type: "image", content: d })}
+                  onAudio={d => setMedia({ type: "audio", content: d })}
+                  color={C.purple}
+                />
+              </div>
+            </>
+            : <div style={{ marginBottom: 10, position: "relative" }}>
+              {media.type === "image"
+                ? <img src={media.content} alt="preview" style={{ width: "100%", borderRadius: 10 }} />
+                : <div style={{ display: "flex", justifyContent: "center" }}><AudioBubble src={media.content} /></div>
+              }
+              <button onClick={() => setMedia(null)} style={{
+                position: "absolute", top: 8, left: 8, background: "#000000b0",
+                border: "none", borderRadius: "50%", width: 28, height: 28,
+                cursor: "pointer", color: "#fff", fontSize: 14,
+              }}>✕</button>
+            </div>
+          }
+          <Btn onClick={handleWrite} style={{ width: "100%" }}>ثبت پیام 💌</Btn>
+        </div>
+        : <div style={{ background: `${C.green}15`, border: `1px solid ${C.green}30`, borderRadius: 14, padding: 14, marginBottom: 16, textAlign: "center" }}>
+          <span style={{ fontSize: 13, color: C.green }}>✅ پیام امروزت ثبت شد!</span>
+        </div>
+      }
+
+      <div style={{ background: C.card, border: `1px solid ${C.border}40`, borderRadius: 16, padding: 18, marginBottom: 16 }}>
+        <h3 style={{ color: C.text, fontSize: 15, marginBottom: 14, textAlign: "center" }}>👁️ دیدن پیام‌ها</h3>
+        <div style={{ display: "flex", justifyContent: "center", gap: 30, marginBottom: 16, flexWrap: "wrap" }}>
+          {members.map(n => (
+            <div key={n} style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 26, marginBottom: 4 }}>{n === identity ? "🙂" : "💞"}</div>
+              <div style={{ fontSize: 11, color: C.dim, marginBottom: 4 }}>{n}</div>
+              <div style={{ fontSize: 20 }}>{reveal[n] ? "✅" : "⏳"}</div>
+            </div>
+          ))}
+        </div>
+        {!bothRevealed && (
+          <p style={{ color: C.dim, fontSize: 12, textAlign: "center", marginBottom: 12 }}>
+            {myReveal ? `منتظر ${otherName || "نفر دوم"} هستیم... 💕` : "وقتی هر دوتون دکمه رو بزنید، پیام‌ها نشون داده میشه"}
+          </p>
+        )}
+        <button onClick={onReveal} style={{
+          width: "100%", padding: 12,
+          background: myReveal ? `${C.green}20` : `linear-gradient(135deg,${C.rose}35,${C.purple}35)`,
+          border: `1px solid ${myReveal ? C.green : C.rose}60`, borderRadius: 12,
+          color: myReveal ? C.green : C.text, cursor: "pointer",
+          fontSize: 14, fontWeight: 600, fontFamily: "'Vazirmatn',Tahoma,sans-serif",
+        }}>{myReveal ? "✅ آماده دیدن هستم" : "👁️ دیدن پیام‌ها"}</button>
+      </div>
+
+      {bothRevealed
+        ? secrets.length > 0
+          ? <>
+            <Divider>💌 پیام‌های مخفی</Divider>
+            {[...secrets].reverse().map(s => (
+              <div key={s.id} style={{
+                background: C.card, borderRadius: 14, padding: 14, marginBottom: 10,
+                border: `1px solid ${s.sender === identity ? C.rose+"40" : C.purple+"40"}`,
+                animation: "fadeUp .4s ease",
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                  <span style={{ fontSize: 13, color: s.sender === identity ? C.rose : C.purple, fontWeight: 600 }}>
+                    {s.sender} 💌
+                  </span>
+                  <span style={{ fontSize: 11, color: C.dim }}>{s.date}</span>
+                </div>
+                {renderContent(s)}
+              </div>
+            ))}
+          </>
+          : <div style={{ textAlign: "center", padding: 40, color: C.dim }}>
+            <div style={{ fontSize: 52, marginBottom: 14 }}>💌</div>
+            <p>هنوز پیامی نیست!</p>
+          </div>
+        : <div style={{ textAlign: "center", padding: 40, color: C.dim }}>
+          <div style={{ fontSize: 52, marginBottom: 14 }}>🔒</div>
+          <p style={{ fontSize: 14 }}>وقتی هر دوتون آماده باشید، پیام‌ها نمایش داده میشه</p>
+        </div>
+      }
+    </div>
+  );
+}
+
+/* ─────────── MISS YOU TAB ─────────── */
+function MissTab({ logs, identity, me, otherName, onSend }) {
+  const [anim, setAnim] = useState(false);
+  async function handleMiss() {
+    setAnim(true); await onSend();
+    setTimeout(() => setAnim(false), 900);
+  }
+  const mine = logs.filter(l => l.sender === identity);
+  const theirs = logs.filter(l => l.sender !== identity);
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+      <div style={{ textAlign: "center", padding: "30px 0 24px" }}>
+        <button onClick={handleMiss} style={{
+          width: 148, height: 148, borderRadius: "50%", border: `3px solid ${C.rose}70`,
+          background: `radial-gradient(circle,${C.rose}35,${C.roseD}15)`,
+          cursor: "pointer", fontSize: 60, display: "flex", alignItems: "center",
+          justifyContent: "center", margin: "0 auto 16px",
+          transition: "all .2s", transform: anim ? "scale(1.22)" : "scale(1)",
+          boxShadow: anim ? `0 0 44px ${C.rose}65` : `0 0 22px ${C.rose}25`,
+          animation: anim ? "pulse .5s ease" : "none",
+        }}>💝</button>
+        <p style={{ color: C.rose, fontSize: 18, fontWeight: 600 }}>دلم برات تنگ شده!</p>
+        <p style={{ color: C.dim, fontSize: 13, marginTop: 6 }}>برای {otherName || "نفر دوم"} ارسال میشه</p>
+      </div>
+      {theirs.length > 0 && <>
+        <Divider>💌 {otherName} برات دلتنگی کرده</Divider>
+        {theirs.map(l => <MissCard key={l.id} log={l} name={otherName} color={C.purple} />)}
+      </>}
+      {mine.length > 0 && <>
+        <Divider>💕 دلتنگی‌های تو</Divider>
+        {mine.map(l => <MissCard key={l.id} log={l} name={me} color={C.rose} />)}
+      </>}
+      {logs.length === 0 && (
+        <div style={{ textAlign: "center", padding: 40, color: C.dim }}>
+          <p style={{ fontSize: 14 }}>هنوز دلتنگی‌ای نیست! دکمه رو بزن 💕</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MissCard({ log, name, color }) {
+  return (
+    <div style={{
+      background: C.card, border: `1px solid ${color}30`, borderRadius: 12,
+      padding: "12px 14px", marginBottom: 8, display: "flex", alignItems: "center",
+      gap: 12, animation: "fadeUp .3s ease",
+    }}>
+      <span style={{ fontSize: 28 }}>💝</span>
+      <div>
+        <p style={{ color, fontSize: 13, fontWeight: 500 }}>{name} دلش برات تنگ شده</p>
+        <p style={{ color: C.dim, fontSize: 11, marginTop: 3, direction: "ltr", textAlign: "right" }}>{fmt(log.ts)}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────── MOOD TAB ─────────── */
+const MOODS = [
+  { emoji:"🌟", label:"عالی" }, { emoji:"😊", label:"خوشحال" },
+  { emoji:"🥰", label:"عاشق" }, { emoji:"😌", label:"آروم" },
+  { emoji:"🤗", label:"هیجان‌زده" }, { emoji:"😴", label:"خسته" },
+  { emoji:"😔", label:"ناراحت" }, { emoji:"🤔", label:"فکری" },
+];
+
+function MoodTab({ moods, identity, me, otherName, onSet }) {
+  const t = today();
+  const myMood = moods.find(m => m.sender === identity && m.date === t);
+  const theirMood = otherName ? [...moods].reverse().find(m => m.sender === otherName && m.date === t) : null;
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+      <div style={{ textAlign: "center", marginBottom: 20 }}>
+        <p style={{ color: C.sub, fontSize: 15, fontWeight: 500 }}>حال روز امروز چطوره؟ ☀️</p>
+      </div>
+      <div style={{ background: C.card, border: `1px solid ${C.border}40`, borderRadius: 16, padding: 16, marginBottom: 18 }}>
+        <p style={{ color: C.dim, fontSize: 12, marginBottom: 12 }}>حال {me} امروز:</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8 }}>
+          {MOODS.map(m => {
+            const active = myMood?.mood === `${m.emoji} ${m.label}`;
+            return (
+              <button key={m.emoji} onClick={() => onSet(`${m.emoji} ${m.label}`)} style={{
+                background: active ? `${C.rose}30` : C.s2,
+                border: `1px solid ${active ? C.rose : C.border}40`,
+                borderRadius: 12, padding: "10px 4px", cursor: "pointer",
+                textAlign: "center", transition: "all .2s",
+                fontFamily: "'Vazirmatn',Tahoma,sans-serif",
+              }}>
+                <div style={{ fontSize: 24 }}>{m.emoji}</div>
+                <div style={{ fontSize: 10, color: active ? C.rose : C.sub, marginTop: 4 }}>{m.label}</div>
+              </button>
+            );
+          })}
+        </div>
+        {myMood && (
+          <div style={{ textAlign: "center", marginTop: 12, padding: 8, background: `${C.rose}18`, borderRadius: 10 }}>
+            <span style={{ fontSize: 12, color: C.rose }}>حال امروز تو: {myMood.mood}</span>
+          </div>
+        )}
+      </div>
+      <div style={{ background: C.card, border: `1px solid ${C.border}40`, borderRadius: 16, padding: 16, marginBottom: 18 }}>
+        <p style={{ color: C.dim, fontSize: 12, marginBottom: 12 }}>حال {otherName || "نفر دوم"} امروز:</p>
+        {theirMood
+          ? <div style={{ textAlign: "center", padding: 16 }}>
+            <div style={{ fontSize: 48, marginBottom: 8 }}>{theirMood.mood.split(" ")[0]}</div>
+            <p style={{ color: C.sub, fontSize: 16 }}>{theirMood.mood}</p>
+            <p style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>{fmt(theirMood.ts)}</p>
+          </div>
+          : <div style={{ textAlign: "center", padding: 20, color: C.dim }}>
+            <p style={{ fontSize: 14 }}>هنوز {otherName || "نفر دوم"} حالش رو ثبت نکرده ⏳</p>
+          </div>
+        }
+      </div>
+      {moods.length > 0 && <>
+        <Divider>📅 تاریخچه حال‌ها</Divider>
+        {[...moods].sort((a,b) => b.ts - a.ts).slice(0, 12).map(m => (
+          <div key={m.id} style={{
+            display: "flex", alignItems: "center", gap: 12,
+            padding: "10px 12px", background: C.s2, borderRadius: 10, marginBottom: 6,
+          }}>
+            <span style={{ fontSize: 24 }}>{m.mood.split(" ")[0]}</span>
+            <div>
+              <p style={{ fontSize: 13, color: C.text }}>{m.sender}: {m.mood}</p>
+              <p style={{ fontSize: 11, color: C.dim }}>{fmt(m.ts)}</p>
+            </div>
+          </div>
+        ))}
+      </>}
+    </div>
+  );
+}
+
+/* ─────────── BOTTOM NAV ─────────── */
+function BottomNav({ tab, setTab }) {
+  const tabs = [
+    { id:"chat",    icon:"💬", label:"چت" },
+    { id:"boxes",   icon:"📦", label:"صندوق" },
+    { id:"secrets", icon:"💌", label:"پیام مخفی" },
+    { id:"miss",    icon:"💝", label:"دلتنگی" },
+    { id:"mood",    icon:"🌟", label:"حال روز" },
+  ];
+  return (
+    <div style={{ display:"flex", background:C.s1, borderTop:`1px solid ${C.border}50`, paddingBottom:"env(safe-area-inset-bottom,6px)", position:"sticky", bottom:0 }}>
+      {tabs.map(t => (
+        <button key={t.id} onClick={() => setTab(t.id)} style={{
+          flex:1, display:"flex", flexDirection:"column", alignItems:"center",
+          gap:2, padding:"8px 4px 6px", background:"none", border:"none", cursor:"pointer",
+          transition:"all .2s", fontFamily:"'Vazirmatn',Tahoma,sans-serif",
+        }}>
+          <span style={{ fontSize:22, filter:tab===t.id?"none":"grayscale(60%)" }}>{t.icon}</span>
+          <span style={{ fontSize:10, color:tab===t.id?C.rose:C.dim, fontWeight:tab===t.id?600:400 }}>{t.label}</span>
+          {tab===t.id && <div style={{ width:4, height:4, borderRadius:"50%", background:C.rose }} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ─────────── MAIN APP ─────────── */
+function App() {
+  const configured = SUPABASE_URL.indexOf("XXXXX") === -1 && SUPABASE_KEY.indexOf("...") === -1;
+
+  const [loading, setLoading] = useState(true);
+  const [identity, setIdentity] = useState(null);
+  const [loginErr, setLoginErr] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [tab, setTab] = useState("chat");
+  const [accounts, setAccounts] = useState({});
+  const [chats, setChats] = useState([]);
+  const [boxes, setBoxes] = useState([]);
+  const [secrets, setSecrets] = useState([]);
+  const [reveal, setReveal] = useState({});
+  const [missLog, setMissLog] = useState([]);
+  const [moods, setMoods] = useState([]);
+
+  if (!configured) return <SetupScreen />;
+
+  useEffect(() => { boot(); }, []);
+
+  async function boot() {
+    const id = await db.get("who");
+    if (id) setIdentity(id);
+    await sync(); setLoading(false);
+  }
+
+  async function sync() {
+    const [acc,c,b,s,r,m,mo] = await Promise.all([
+      db.get("accounts", true), db.get("chats",true), db.get("boxes",true), db.get("secrets",true),
+      db.get("reveal",true), db.get("miss",true),   db.get("moods",true),
+    ]);
+    // محافظت در برابر داده‌های قدیمی با ساختار اشتباه (جلوگیری از کرش کردن اپ)
+    if (acc && typeof acc === "object" && !Array.isArray(acc)) setAccounts(acc);
+    if (Array.isArray(c)) setChats(c);
+    if (Array.isArray(b)) setBoxes(b);
+    if (Array.isArray(s)) setSecrets(s);
+    if (r && typeof r === "object" && !Array.isArray(r)) setReveal(r);
+    if (Array.isArray(m)) setMissLog(m);
+    if (Array.isArray(mo)) setMoods(mo);
+    else if (mo && typeof mo === "object") {
+      // تبدیل ساختار قدیمی (آبجکت) به آرایه‌ی جدید، تا داده‌ی قبلی هم از بین نره
+      const converted = Object.entries(mo).map(([key, val], i) => {
+        const dateMatch = key.match(/(\d{4}-\d{2}-\d{2})$/);
+        const date = dateMatch ? dateMatch[1] : today();
+        const sender = dateMatch ? key.slice(0, -date.length - 1) : (val.sender || key);
+        return { id: val.ts || Date.now()+i, sender: val.sender || sender, mood: val.mood, date, ts: val.ts || Date.now() };
+      });
+      setMoods(converted);
+      db.set("moods", converted, true);
+    }
+  }
+
+  useEffect(() => {
+    if (!identity) return;
+    const t = setInterval(sync, POLL);
+    return () => clearInterval(t);
+  }, [identity]);
+
+  async function handleLogin(name, pwd) {
+    setLoginBusy(true); setLoginErr("");
+    const fresh = (await db.get("accounts", true)) || {};
+    if (fresh[name]) {
+      if (fresh[name] !== pwd) {
+        setLoginErr("رمز اشتباهه! 💔"); setLoginBusy(false); return;
+      }
+    } else {
+      const updated = { ...fresh, [name]: pwd };
+      await db.set("accounts", updated, true);
+      setAccounts(updated);
+    }
+    await db.set("who", name);
+    setIdentity(name);
+    setLoginBusy(false);
+  }
+
+  async function logout() {
+    await db.set("who", null);
+    setIdentity(null);
+  }
+
+  async function sendChat({ type, content }) {
+    const m = { id:Date.now(), sender:identity, type, content, ts:Date.now() };
+    const u = [...chats, m]; setChats(u); await db.set("chats", u, true);
+  }
+  async function createBox(data) {
+    const b = { id:Date.now(), sender:identity, ...data, ts:Date.now(), opens:{} };
+    const u = [...boxes, b]; setBoxes(u); await db.set("boxes", u, true);
+  }
+  async function openBox(id, ep) {
+    const box = boxes.find(b => b.id === id);
+    if (!box || box.password !== ep) return false;
+    const u = boxes.map(b => b.id===id ? {...b, opens:{...b.opens,[identity]:true}} : b);
+    setBoxes(u); await db.set("boxes", u, true); return true;
+  }
+  async function writeSecret({ type, content }) {
+    if (secrets.find(s => s.sender===identity && s.date===today())) return false;
+    const ns = { id:Date.now(), sender:identity, type, content, date:today(), ts:Date.now() };
+    const u = [...secrets, ns];
+    const nr = Object.fromEntries(Object.keys(accounts).map(n => [n, false]));
+    setSecrets(u); setReveal(nr);
+    await db.set("secrets",u,true); await db.set("reveal",nr,true);
+    return true;
+  }
+  async function toggleReveal() {
+    const u = {...reveal, [identity]:!reveal[identity]};
+    setReveal(u); await db.set("reveal",u,true);
+  }
+  async function sendMiss() {
+    const e = { id:Date.now(), sender:identity, ts:Date.now() };
+    const u = [e,...missLog].slice(0,100); setMissLog(u); await db.set("miss",u,true);
+  }
+  async function setMood(moodText) {
+    const filtered = moods.filter(m => !(m.sender===identity && m.date===today()));
+    const u = [...filtered, { id:Date.now(), sender:identity, mood:moodText, date:today(), ts:Date.now() }];
+    setMoods(u); await db.set("moods",u,true);
+  }
+
+  const appStyle = {
+    minHeight:"100vh", background:C.bg,
+    fontFamily:"'Vazirmatn',Tahoma,sans-serif",
+    direction:"rtl", color:C.text,
+    display:"flex", flexDirection:"column",
+    maxWidth:480, margin:"0 auto",
+  };
+
+  if (loading) return (
+    <div style={{...appStyle, alignItems:"center", justifyContent:"center", gap:18}}>
+      <style>{G}</style>
+      <div style={{ fontSize:60, animation:"float 2.5s ease-in-out infinite" }}>💕</div>
+      <p style={{ color:C.dim, fontSize:14 }}>صبر کن عزیزم...</p>
+    </div>
+  );
+
+  if (!identity) return (
+    <LoginScreen onSubmit={handleLogin} error={loginErr} busy={loginBusy} knownAccounts={Object.keys(accounts)} />
+  );
+
+  const me = identity;
+  const members = Object.keys(accounts);
+  const otherName = members.find(n => n !== identity) || "";
+
+  return (
+    <div style={appStyle}>
+      <style>{G}</style>
+
+      <div style={{
+        padding:"14px 20px 10px", background:C.s1,
+        display:"flex", alignItems:"center", justifyContent:"space-between",
+        borderBottom:`1px solid ${C.border}30`,
+        position:"sticky", top:0, zIndex:10,
+      }}>
+        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          <span style={{ fontSize:22 }}>👑</span>
+          <span style={{
+            fontSize:16, fontWeight:700,
+            background:`linear-gradient(90deg,${C.rose},${C.gold})`,
+            WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent",
+          }}>ماجرای عرشیا و ملکه</span>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ fontSize:13, color:C.rose, fontWeight:500 }}>سلام، {me} 🌹</div>
+          <button
+            onClick={logout}
+            style={{ background:"none", border:`1px solid ${C.border}50`, borderRadius:8, padding:"4px 8px", color:C.dim, fontSize:11, cursor:"pointer", fontFamily:"'Vazirmatn',Tahoma,sans-serif" }}
+          >خروج</button>
+        </div>
+      </div>
+
+      <div style={{ flex:1, overflow:"hidden", display:"flex", flexDirection:"column" }}>
+        {tab==="chat"    && <ChatTab    chats={chats} identity={identity} me={me} otherName={otherName} onSend={sendChat} />}
+        {tab==="boxes"   && <BoxTab     boxes={boxes} identity={identity} me={me} otherName={otherName} onCreate={createBox} onOpen={openBox} />}
+        {tab==="secrets" && <SecretsTab secrets={secrets} identity={identity} me={me} otherName={otherName} members={members} reveal={reveal} onWrite={writeSecret} onReveal={toggleReveal} />}
+        {tab==="miss"    && <MissTab    logs={missLog} identity={identity} me={me} otherName={otherName} onSend={sendMiss} />}
+        {tab==="mood"    && <MoodTab    moods={moods} identity={identity} me={me} otherName={otherName} onSet={setMood} />}
+      </div>
+
+      <BottomNav tab={tab} setTab={setTab} />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
